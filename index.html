@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<title>Копилка</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a18;min-height:100vh}
+  .app{max-width:480px;margin:0 auto;padding:0 0 100px}
+  .header{padding:20px 20px 12px;background:#f5f4f0;position:sticky;top:0;z-index:10}
+  .header h1{font-size:22px;font-weight:600;letter-spacing:-0.5px}
+  .header-sub{font-size:13px;color:#888;margin-top:2px}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 16px}
+  .stat{background:#fff;border-radius:16px;padding:16px;border:1px solid rgba(0,0,0,0.07)}
+  .stat.big{grid-column:1/-1;background:#1a1a18;color:#fff}
+  .stat-label{font-size:12px;color:#999;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+  .stat.big .stat-label{color:rgba(255,255,255,0.5)}
+  .stat-value{font-size:26px;font-weight:700;letter-spacing:-1px}
+  .stat.big .stat-value{font-size:36px;color:#fff}
+  .progress-wrap{padding:0 16px 16px}
+  .progress-card{background:#fff;border-radius:16px;padding:16px;border:1px solid rgba(0,0,0,0.07)}
+  .progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px}
+  .progress-title{font-weight:500}
+  .progress-pct{font-weight:700;color:#3a7d1a}
+  .progress-bar-bg{background:#f0f0ee;border-radius:10px;height:10px;overflow:hidden}
+  .progress-bar{height:100%;background:#3a7d1a;border-radius:10px;transition:width 0.4s}
+  .progress-note{font-size:12px;color:#999;margin-top:8px}
+  .section-label{font-size:11px;font-weight:600;color:#bbb;letter-spacing:1px;text-transform:uppercase;padding:0 20px 8px}
+  .tasks-card{background:#fff;border-radius:16px;margin:0 16px 16px;overflow:hidden;border:1px solid rgba(0,0,0,0.07)}
+  .task-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #f0f0ee;cursor:pointer;transition:background 0.1s;-webkit-tap-highlight-color:transparent}
+  .task-row:last-child{border-bottom:none}
+  .task-row:active{background:#f8f8f6}
+  .check{width:24px;height:24px;border-radius:50%;border:2px solid #d0d0cc;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+  .check.done{background:#3a7d1a;border-color:#3a7d1a}
+  .check.done::after{content:'';width:6px;height:10px;border:2.5px solid #fff;border-top:none;border-left:none;transform:rotate(45deg);margin-top:-2px}
+  .task-text{flex:1;font-size:15px}
+  .task-text.done{color:#bbb;text-decoration:line-through}
+  .task-amt{font-size:13px;font-weight:600;color:#3a7d1a;background:#eaf3de;padding:4px 10px;border-radius:20px;white-space:nowrap}
+  .task-amt.done{color:#bbb;background:#f0f0ee}
+  .btn-row{display:flex;gap:10px;padding:0 16px 16px}
+  .btn{flex:1;padding:14px;border-radius:14px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:transform 0.1s,opacity 0.1s;-webkit-tap-highlight-color:transparent}
+  .btn:active{transform:scale(0.97);opacity:0.85}
+  .btn-dark{background:#1a1a18;color:#fff}
+  .btn-light{background:#fff;color:#1a1a18;border:1px solid rgba(0,0,0,0.12)}
+  .btn-red{background:#fff;color:#c0392b;border:1px solid rgba(192,57,43,0.2)}
+
+  /* History */
+  .history-list{padding:0 16px}
+  .hist-row{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-radius:14px;margin-bottom:8px;border:1px solid rgba(0,0,0,0.07)}
+  .hist-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .hist-icon.pay{background:#eaf3de}
+  .hist-icon.miss{background:#fce8e6}
+  .hist-icon.spend{background:#e8f0fe}
+  .hist-main{flex:1;min-width:0}
+  .hist-note{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist-date{font-size:12px;color:#999;margin-top:2px}
+  .hist-amt{font-size:15px;font-weight:700;white-space:nowrap}
+  .hist-amt.plus{color:#3a7d1a}.hist-amt.minus{color:#c0392b}
+
+  /* Settings */
+  .settings-section{padding:0 16px 16px}
+  .set-card{background:#fff;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,0.07);margin-bottom:16px}
+  .set-row{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #f0f0ee}
+  .set-row:last-child{border-bottom:none}
+  .set-label{flex:1;font-size:15px}
+  .set-desc{font-size:12px;color:#999;margin-top:2px}
+  .set-input{width:100px;text-align:right;font-size:15px;font-weight:600;border:none;background:transparent;color:#1a1a18;outline:none}
+  .day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 16px}
+  .day-btn{padding:8px 0;border-radius:10px;border:1px solid rgba(0,0,0,0.1);background:#f5f4f0;font-size:12px;font-weight:500;cursor:pointer;text-align:center;transition:all 0.1s}
+  .day-btn.active{background:#1a1a18;color:#fff;border-color:#1a1a18}
+
+  /* Add task modal */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:flex-end;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:480px}
+  .modal-title{font-size:17px;font-weight:600;margin-bottom:16px}
+  .modal input{width:100%;padding:12px 14px;border:1.5px solid #e0e0dc;border-radius:12px;font-size:15px;margin-bottom:10px;outline:none;background:#f9f9f7;color:#1a1a18}
+  .modal input:focus{border-color:#1a1a18;background:#fff}
+  .modal-btns{display:flex;gap:10px;margin-top:4px}
+
+  /* Tab bar */
+  .tabbar{position:fixed;bottom:0;left:0;right:0;background:rgba(245,244,240,0.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(0,0,0,0.08);display:flex;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:20}
+  .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:4px 0}
+  .tab-icon{font-size:22px;line-height:1}
+  .tab-label{font-size:10px;color:#999;font-weight:500;letter-spacing:0.3px}
+  .tab-item.active .tab-label{color:#1a1a18;font-weight:700}
+
+  .empty{text-align:center;padding:40px 20px;color:#bbb;font-size:14px}
+  .add-task-btn{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#f5f4f0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .add-task-btn:active{background:#eeeee8}
+  .add-task-txt{font-size:15px;color:#888}
+
+  .screen{display:none}.screen.active{display:block}
+  .edit-del{width:32px;height:32px;border-radius:50%;border:none;background:#fce8e6;color:#c0392b;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="header">
+      <div class="header h1" style="font-size:22px;font-weight:600;letter-spacing:-0.5px">💰 Копилка</div>
+      <div class="header-sub" id="home-subtitle">Нажимай на задания чтобы отмечать</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat big"><div class="stat-label">В копилке</div><div class="stat-value" id="h-balance">0 ₽</div></div>
+      <div class="stat"><div class="stat-label">Заработано</div><div class="stat-value" id="h-earned">0 ₽</div></div>
+      <div class="stat"><div class="stat-label">Выплата</div><div class="stat-value" id="h-payday">Пн</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-card">
+        <div class="progress-head">
+          <span class="progress-title" id="h-done-count">0 из 0 заданий</span>
+          <span class="progress-pct" id="h-pct">0%</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar" id="h-bar" style="width:0%"></div></div>
+        <div class="progress-note" id="h-note">Выполняй задания, чтобы заработать зарплату</div>
+      </div>
+    </div>
+    <div class="section-label">Задания на неделю</div>
+    <div class="tasks-card" id="h-tasks"></div>
+    <div style="height:16px"></div>
+    <div class="btn-row">
+      <button class="btn btn-light" onclick="openSpend()">Потратить</button>
+      <button class="btn btn-dark" onclick="doPayout()">Выдать зарплату</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="screen-history" class="screen">
+    <div class="header"><div style="font-size:22px;font-weight:600;letter-spacing:-0.5px">История</div></div>
+    <div class="history-list" id="hist-list"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="screen-settings" class="screen">
+    <div class="header"><div style="font-size:22px;font-weight:600;letter-spacing:-0.5px">Настройки</div></div>
+    <div class="settings-section">
+      <div class="section-label" style="padding-left:0">Задания</div>
+      <div class="tasks-card" id="s-tasks"></div>
+      <div style="height:12px"></div>
+      <div class="btn-row" style="padding:0;margin-bottom:16px">
+        <button class="btn btn-light" onclick="openAddTask()">+ Добавить задание</button>
+      </div>
+
+      <div class="section-label" style="padding-left:0">Зарплата</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-label">
+            Бонус за все задания
+            <div class="set-desc">Доп. сумма при 100% выполнении</div>
+          </div>
+          <input class="set-input" type="number" id="s-bonus" placeholder="0" onchange="saveBonus()"/>
+          <span style="font-size:14px;color:#999">₽</span>
+        </div>
+      </div>
+
+      <div class="section-label" style="padding-left:0;margin-top:4px">День выплаты</div>
+      <div class="set-card">
+        <div class="day-grid" id="day-grid"></div>
+      </div>
+
+      <div class="section-label" style="padding-left:0;margin-top:4px">Новая неделя</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-label">
+            Сбросить галочки
+            <div class="set-desc">Начать неделю заново</div>
+          </div>
+          <button class="btn btn-red" style="flex:none;padding:8px 14px;font-size:13px" onclick="resetWeek()">Сброс</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab bar -->
+<div class="tabbar">
+  <div class="tab-item active" id="tab-home" onclick="showScreen('home')">
+    <div class="tab-icon">🏠</div><div class="tab-label">Главная</div>
+  </div>
+  <div class="tab-item" id="tab-history" onclick="showScreen('history')">
+    <div class="tab-icon">📋</div><div class="tab-label">История</div>
+  </div>
+  <div class="tab-item" id="tab-settings" onclick="showScreen('settings')">
+    <div class="tab-icon">⚙️</div><div class="tab-label">Настройки</div>
+  </div>
+</div>
+
+<!-- Add task modal -->
+<div class="modal-bg" id="modal-add">
+  <div class="modal">
+    <div class="modal-title">Новое задание</div>
+    <input id="m-name" placeholder="Название (например, убрать в комнате)" />
+    <input id="m-coins" type="number" placeholder="Сумма в рублях" />
+    <div class="modal-btns">
+      <button class="btn btn-light" style="flex:none;padding:12px 20px" onclick="closeAddTask()">Отмена</button>
+      <button class="btn btn-dark" onclick="confirmAddTask()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Spend modal -->
+<div class="modal-bg" id="modal-spend">
+  <div class="modal">
+    <div class="modal-title">Потратить из копилки</div>
+    <input id="s-amount" type="number" placeholder="Сумма ₽" />
+    <input id="s-note" placeholder="На что? (игрушка, мороженое...)" />
+    <div class="modal-btns">
+      <button class="btn btn-light" style="flex:none;padding:12px 20px" onclick="closeSpend()">Отмена</button>
+      <button class="btn btn-dark" onclick="confirmSpend()">Потратить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+let S = {
+  balance: 0,
+  tasks: [
+    {id:1,name:'Убрать в комнате',coins:50,done:false},
+    {id:2,name:'Сделать уроки',coins:80,done:false},
+    {id:3,name:'Вынести мусор',coins:30,done:false},
+    {id:4,name:'Помыть посуду',coins:40,done:false},
+  ],
+  history: [],
+  bonus: 100,
+  payDay: 0,
+  nextId: 5
+};
+
+function save(){try{localStorage.setItem('piggy2',JSON.stringify(S))}catch(e){}}
+function load(){try{const d=localStorage.getItem('piggy2');if(d)S=JSON.parse(d)}catch(e){}}
+load();
+
+function fmt(n){return Number(n).toLocaleString('ru-RU')+'₽'}
+function today(){return new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  render();
+}
+
+function render(){renderHome();renderHistory();renderSettings();}
+
+function renderHome(){
+  const total=S.tasks.reduce((a,t)=>a+t.coins,0);
+  const done=S.tasks.filter(t=>t.done);
+  const earned=done.reduce((a,t)=>a+t.coins,0);
+  const allDone=done.length===S.tasks.length&&S.tasks.length>0;
+  const withBonus=earned+(allDone?S.bonus:0);
+  const pct=S.tasks.length>0?Math.round(done.length/S.tasks.length*100):0;
+  document.getElementById('h-balance').textContent=fmt(S.balance);
+  document.getElementById('h-earned').textContent=fmt(withBonus);
+  document.getElementById('h-payday').textContent=DAYS[S.payDay];
+  document.getElementById('h-done-count').textContent=done.length+' из '+S.tasks.length;
+  document.getElementById('h-pct').textContent=pct+'%';
+  document.getElementById('h-bar').style.width=pct+'%';
+  const missing=S.tasks.filter(t=>!t.done).reduce((a,t)=>a+t.coins,0);
+  document.getElementById('h-note').textContent=allDone
+    ?'Все задания выполнены! Можно получать зарплату 🎉'
+    :S.tasks.length?'Осталось заработать: '+fmt(missing)
+    :'Добавьте задания в настройках';
+  const ht=document.getElementById('h-tasks');
+  if(!S.tasks.length){ht.innerHTML='<div class="empty">Нет заданий</div>';return;}
+  ht.innerHTML=S.tasks.map(t=>`
+    <div class="task-row" onclick="toggle(${t.id})">
+      <div class="check ${t.done?'done':''}"></div>
+      <span class="task-text ${t.done?'done':''}">${t.name}</span>
+      <span class="task-amt ${t.done?'done':''}">${fmt(t.coins)}</span>
+    </div>`).join('');
+}
+
+function renderHistory(){
+  const hl=document.getElementById('hist-list');
+  if(!S.history.length){hl.innerHTML='<div class="empty">История пуста</div>';return;}
+  const icons={payout:'💚',miss:'❌',spend:'💸'};
+  hl.innerHTML=[...S.history].reverse().map(h=>`
+    <div class="hist-row">
+      <div class="hist-icon ${h.type==='payout'?'pay':h.type==='miss'?'miss':'spend'}">${icons[h.type]||'•'}</div>
+      <div class="hist-main">
+        <div class="hist-note">${h.note}</div>
+        <div class="hist-date">${h.date}</div>
+      </div>
+      <div class="hist-amt ${h.amount>0?'plus':'minus'}">${h.amount>0?'+':''}${fmt(h.amount)}</div>
+    </div>`).join('');
+}
+
+function renderSettings(){
+  document.getElementById('s-bonus').value=S.bonus;
+  const sl=document.getElementById('s-tasks');
+  if(!S.tasks.length){sl.innerHTML='<div class="empty">Нет заданий</div>';return;}
+  sl.innerHTML=S.tasks.map(t=>`
+    <div class="task-row" style="cursor:default">
+      <span class="task-text" style="flex:1">${t.name}</span>
+      <span class="task-amt">${fmt(t.coins)}</span>
+      <button class="edit-del" onclick="delTask(${t.id})">×</button>
+    </div>`).join('');
+  const dg=document.getElementById('day-grid');
+  dg.innerHTML=DAYS.map((d,i)=>`<button class="day-btn ${i===S.payDay?'active':''}" onclick="setDay(${i})">${d}</button>`).join('');
+}
+
+function toggle(id){const t=S.tasks.find(t=>t.id===id);if(t)t.done=!t.done;save();renderHome();}
+function delTask(id){if(!confirm('Удалить задание?'))return;S.tasks=S.tasks.filter(t=>t.id!==id);save();render();}
+function setDay(d){S.payDay=d;save();renderSettings();}
+function saveBonus(){S.bonus=parseInt(document.getElementById('s-bonus').value)||0;save();}
+function resetWeek(){if(!confirm('Сбросить все галочки?'))return;S.tasks.forEach(t=>t.done=false);save();render();}
+
+function openAddTask(){document.getElementById('m-name').value='';document.getElementById('m-coins').value='';document.getElementById('modal-add').classList.add('open');setTimeout(()=>document.getElementById('m-name').focus(),100);}
+function closeAddTask(){document.getElementById('modal-add').classList.remove('open');}
+function confirmAddTask(){
+  const n=document.getElementById('m-name').value.trim();
+  const c=parseInt(document.getElementById('m-coins').value)||0;
+  if(!n)return;
+  S.tasks.push({id:S.nextId++,name:n,coins:c,done:false});
+  closeAddTask();save();render();
+}
+
+function openSpend(){document.getElementById('s-amount').value='';document.getElementById('s-note').value='';document.getElementById('modal-spend').classList.add('open');setTimeout(()=>document.getElementById('s-amount').focus(),100);}
+function closeSpend(){document.getElementById('modal-spend').classList.remove('open');}
+function confirmSpend(){
+  const n=parseInt(document.getElementById('s-amount').value)||0;
+  const note=document.getElementById('s-note').value.trim()||'Покупка';
+  if(!n||n<=0){alert('Введи сумму');return;}
+  if(n>S.balance){alert('В копилке только '+fmt(S.balance));return;}
+  S.balance-=n;
+  S.history.push({date:today(),note,amount:-n,type:'spend'});
+  closeSpend();save();render();
+}
+
+function doPayout(){
+  const done=S.tasks.filter(t=>t.done);
+  const missed=S.tasks.filter(t=>!t.done);
+  if(!S.tasks.length){alert('Нет заданий');return;}
+  const earned=done.reduce((a,t)=>a+t.coins,0);
+  const allDone=missed.length===0;
+  const total=earned+(allDone?S.bonus:0);
+  if(!confirm('Выдать зарплату '+fmt(total)+'?'+(allDone?'\n🎉 Бонус '+fmt(S.bonus)+' за все задания!':'\nНе выполнено: '+missed.map(t=>t.name).join(', '))))return;
+  if(total>0)S.history.push({date:today(),note:'Зарплата'+(allDone?' + бонус':''),amount:total,type:'payout'});
+  if(missed.length)S.history.push({date:today(),note:'Пропущено: '+missed.map(t=>t.name).join(', '),amount:-missed.reduce((a,t)=>a+t.coins,0),type:'miss'});
+  S.balance+=total;
+  S.tasks.forEach(t=>t.done=false);
+  save();render();
+}
+
+document.getElementById('modal-add').addEventListener('click',function(e){if(e.target===this)closeAddTask();});
+document.getElementById('modal-spend').addEventListener('click',function(e){if(e.target===this)closeSpend();});
+
+render();
+</script>
+</body>
+</html>
